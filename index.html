@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Secret Santa</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE occasion, gentle and festive
+   IDEA a paper gift tag tied to a parcel: you type your code, the tag shows who you give to
+   PICTURE the large gift tag itself, holding the code field and then the name
+   COLOUR deep holly red ground, white tag, gold accent, dark ink
+   TYPE DM Serif Display + Inter
+   LAYOUT laptop: title left, tag right in the red band; organizer panel below. Phone: title, tag, panel stacked */
+:root{color-scheme:light dark;--red:light-dark(#a3102b,#5e0a1a);--bg:light-dark(#ffffff,#16090c);--ink:light-dark(#1d1416,#f6ecee);--mute:light-dark(#6b5a5e,#bba6ab);--line:light-dark(#e7d9dc,#3a2329);--gold:#f2c14e;--tag:#fffaf2;--tagink:#2a1a1d;--panel:light-dark(#fbf5f6,#22121a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(28px,4vw,64px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.hero{background:var(--red);color:#fff;margin-top:calc(-1*env(safe-area-inset-top,0px));padding-top:calc(env(safe-area-inset-top,0px) + 3rem);position:relative;overflow:hidden}
+.wrap{max-width:1100px;margin:0 auto}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:clamp(24px,5vw,64px);align-items:center}
+h1{font:400 clamp(40px,6vw,64px)/1.05 "DM Serif Display",Georgia,serif;letter-spacing:-.02em;margin:0 0 16px}
+.lead{font-size:17px;max-width:32em;margin:0 0 20px;color:#ffe9ec}
+.tabs{display:flex;flex-wrap:wrap;gap:8px}
+.tabs button{font:600 15px Inter,sans-serif;padding:11px 18px;border-radius:999px;border:1.5px solid rgba(255,255,255,.55);background:transparent;color:#fff;cursor:pointer;min-height:44px}
+.tabs button[aria-pressed=true]{background:#fff;color:var(--red);border-color:#fff}
+.tagbox{position:relative;display:flex;justify-content:center;padding:24px 0}
+.string{position:absolute;left:-10%;top:50%;width:60%;height:2px;background:var(--gold);transform:rotate(-8deg);transform-origin:left}
+.tag{position:relative;width:min(440px,100%);background:var(--tag);color:var(--tagink);border-radius:14px 14px 14px 14px;padding:34px 30px 30px 64px;clip-path:polygon(40px 0,100% 0,100% 100%,40px 100%,0 50%);transform:rotate(-3deg);box-shadow:0 2px 0 rgba(0,0,0,.15)}
+.tag::before{content:"";position:absolute;left:22px;top:50%;width:16px;height:16px;margin-top:-8px;border-radius:50%;background:var(--red);box-shadow:inset 0 0 0 3px var(--gold)}
+.tag small{display:block;font-size:14px;color:#7a6468;margin-bottom:6px}
+.tag label{font-weight:600;font-size:15px;display:block;margin-bottom:8px}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.tag input{flex:1 1 180px;font:600 18px ui-monospace,Menlo,monospace;letter-spacing:.06em;padding:12px 14px;border:1.5px solid #cdb8bc;border-radius:10px;background:#fff;color:var(--tagink);text-transform:uppercase}
+.btn{font:600 16px Inter,sans-serif;padding:12px 20px;border-radius:10px;border:0;background:var(--red);color:#fff;cursor:pointer;min-height:44px}
+.btn:hover{filter:brightness(1.1)}
+.btn.ghost{background:transparent;color:inherit;border:1.5px solid var(--line)}
+.err{color:#b00020;font-size:14px;margin:10px 0 0;min-height:1.4em}
+.reveal .hi{font-size:16px;margin:0}
+.reveal .to{font:400 clamp(40px,7vw,58px)/1.05 "DM Serif Display",Georgia,serif;letter-spacing:-.02em;color:var(--red);margin:6px 0 10px;overflow-wrap:anywhere}
+.reveal p{margin:0 0 14px;font-size:15px}
+.reveal .to{animation:pop .5s ease-out}
+@keyframes pop{from{opacity:0;transform:translateY(8px)}}
+@media(prefers-reduced-motion:reduce){.reveal .to{animation:none}}
+.how{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px;margin-top:8px}
+.how div{border-top:2px solid var(--red);padding-top:12px}
+.how b{display:block;font-size:17px;margin-bottom:4px}
+.how p{margin:0;color:var(--mute);font-size:15px}
+h2{font:400 clamp(30px,4vw,40px)/1.1 "DM Serif Display",Georgia,serif;letter-spacing:-.02em;margin:0 0 10px}
+.note{color:var(--mute);margin:0 0 20px;max-width:46em}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px}
+.names{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 18px;padding:0;list-style:none}
+.names li{background:var(--bg);border:1px solid var(--line);border-radius:999px;padding:4px 12px;font-size:14px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;margin-top:16px}
+th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line);font-size:15px;vertical-align:middle}
+th{color:var(--mute);font-weight:600;font-size:14px}
+td.code{font:600 16px ui-monospace,Menlo,monospace;letter-spacing:.05em;white-space:nowrap}
+td.act{text-align:right;white-space:nowrap}
+.mini{font:600 14px Inter,sans-serif;padding:8px 12px;border-radius:8px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer;min-height:38px}
+.ok{color:#1e7a3c;font-size:14px;margin-left:8px}
+.warn{background:light-dark(#fff4d6,#3a2c0a);border-radius:10px;padding:12px 14px;font-size:15px;margin-top:16px}
+@media(max-width:760px){.hero .wrap{grid-template-columns:minmax(0,1fr)}.how{grid-template-columns:minmax(0,1fr)}.string{display:none}.tag{transform:none;padding-left:56px}}
+@media(max-width:600px){th,td{padding:8px 4px;font-size:14px}td.code{font-size:14px}}
+</style>
+
+<section class="hero band">
+  <div class="wrap">
+    <div>
+      <h1>Secret Santa</h1>
+      <p class="lead">21 participants. Chacun reçoit un code personnel. Saisis le tien sur l'étiquette pour découvrir à qui tu offres un cadeau. Personne d'autre, organisateur compris, ne voit le résultat.</p>
+      <div class="tabs">
+        <button id="t-part" aria-pressed="true">Je découvre mon nom</button>
+        <button id="t-orga" aria-pressed="false">J'organise le tirage</button>
+      </div>
+    </div>
+    <div class="tagbox">
+      <div class="string"></div>
+      <form class="tag" id="f">
+        <div id="ask">
+          <small>Étiquette cadeau</small>
+          <label for="code">Ton code secret</label>
+          <div class="row">
+            <input id="code" autocomplete="off" spellcheck="false" placeholder="XXXX-XXXX-XXXX" maxlength="20">
+            <button class="btn" type="submit">Ouvrir</button>
+          </div>
+          <p class="err" id="err" aria-live="polite"></p>
+        </div>
+        <div class="reveal" id="rev" hidden>
+          <p class="hi" id="hi"></p>
+          <div class="to" id="to"></div>
+          <p>Garde-le pour toi !</p>
+          <button class="btn ghost" type="button" id="hide">Masquer</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="v-part">
+  <div class="wrap how">
+    <div><b>1. Reçois ton code</b><p>L'organisateur t'envoie un code en privé, sous la forme XXXX-XXXX-XXXX.</p></div>
+    <div><b>2. Saisis-le ici</b><p>L'étiquette t'affiche ton prénom et la personne à qui tu offres un cadeau.</p></div>
+    <div><b>3. Garde le secret</b><p>Le nom n'est enregistré nulle part : il est contenu, chiffré, dans ton code.</p></div>
+  </div>
+</section>
+
+<section class="band" id="v-orga" hidden>
+  <div class="wrap">
+    <h2>Lancer le tirage</h2>
+    <p class="note">Le tirage forme une seule grande boucle : personne ne se tire soi-même et il n'y a jamais d'échange à deux (A offre à B et B offre à A). Les codes restent masqués, même pour toi : clique sur « Copier le message » et colle-le directement dans une conversation privée avec la bonne personne, sans le relire.</p>
+    <div class="panel">
+      <ul class="names" id="names"></ul>
+      <div class="row">
+        <button class="btn" id="draw" type="button">Lancer le tirage</button>
+      </div>
+      <div id="out"></div>
+    </div>
+  </div>
+</section>
+
+<script>
+{
+const NAMES=["Matthieu","Alexandre","Pierre-Emmanuel","Quang-Vinh","Pierre L.","Tanguy","Ludovic","Jean","Gautier","Valentin","Pauline","Maxime","Jean-Côme","Camille","Pierre B.","Bastien","Antonin","Emma","Dorian","Quentin","Perline"];
+/*CORE*/
+const A="0123456789ABCDEFGHJKMNPQRSTVWXYZ";
+const fmix=(h)=>{h^=h>>>16;h=Math.imul(h,0x85ebca6b);h^=h>>>13;h=Math.imul(h,0xc2b2ae35);h^=h>>>16;return h>>>0};
+const pad=(nonce)=>{const a=fmix(nonce^0x5a17a),b=fmix(a^0x9e3779b9);return [a&255,(a>>>8)&255,b&255]};
+const rnd=(n)=>{const u=new Uint32Array(1);const lim=Math.floor(4294967296/n)*n;let x;do{crypto.getRandomValues(u);x=u[0]}while(x>=lim);return x%n};
+function encode(g,r){
+  const nonce=rnd(4294967296);const p=pad(nonce);
+  const bytes=[nonce>>>24,(nonce>>>16)&255,(nonce>>>8)&255,nonce&255,g^p[0],r^p[1],((g*31+r*7+nonce)&255)^p[2]];
+  let v=0n;for(const b of bytes)v=(v<<8n)|BigInt(b);v<<=4n;
+  let s="";for(let i=0;i<12;i++){s=A[Number(v&31n)]+s;v>>=5n}
+  return s.slice(0,4)+"-"+s.slice(4,8)+"-"+s.slice(8);
+}
+function decode(str){
+  const s=str.toUpperCase().replace(/O/g,"0").replace(/[IL]/g,"1").replace(/[^0-9A-Z]/g,"");
+  if(s.length!==12)return null;
+  let v=0n;for(const c of s){const i=A.indexOf(c);if(i<0)return null;v=(v<<5n)|BigInt(i)}
+  if(v&15n)return null;v>>=4n;
+  const b=[];for(let i=0;i<7;i++){b.unshift(Number(v&255n));v>>=8n}
+  const nonce=((b[0]<<24)|(b[1]<<16)|(b[2]<<8)|b[3])>>>0;const p=pad(nonce);
+  const g=b[4]^p[0],r=b[5]^p[1],c=b[6]^p[2];
+  if(g>=NAMES.length||r>=NAMES.length||g===r||c!==((g*31+r*7+nonce)&255))return null;
+  return {g,r};
+}
+function draw(n){
+  const o=[...Array(n).keys()];
+  for(let i=n-1;i>0;i--){const j=rnd(i+1);[o[i],o[j]]=[o[j],o[i]]}
+  const to=Array(n);for(let i=0;i<n;i++)to[o[i]]=o[(i+1)%n];
+  return to;
+}
+/*END*/
+const $=(id)=>document.getElementById(id);
+const esc=(t)=>String(t).replace(/[&<>"']/g,(c)=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function view(o){$("t-part").setAttribute("aria-pressed",!o);$("t-orga").setAttribute("aria-pressed",o);$("v-part").hidden=o;$("v-orga").hidden=!o}
+$("t-part").onclick=()=>view(false);$("t-orga").onclick=()=>view(true);
+$("f").addEventListener("submit",(e)=>{
+  e.preventDefault();const d=decode($("code").value);
+  if(!d){$("err").textContent="Code non reconnu. Vérifie qu'il n'y a pas de faute de frappe.";return}
+  $("err").textContent="";$("hi").textContent="Bonjour "+NAMES[d.g]+", tu offres un cadeau à";
+  $("to").textContent=NAMES[d.r];$("ask").hidden=true;$("rev").hidden=false;
+});
+$("hide").onclick=()=>{$("code").value="";$("rev").hidden=true;$("ask").hidden=false};
+$("names").innerHTML=NAMES.map((n)=>"<li>"+esc(n)+"</li>").join("");
+let rows=[];
+const msg=(r)=>"Salut "+r.n+" ! Ton code Secret Santa : "+r.c+" (à saisir sur la page du tirage pour découvrir à qui tu offres un cadeau).";
+async function copy(t,el){try{await navigator.clipboard.writeText(t);el.textContent="Copié"}catch(e){el.textContent="Copie impossible, sélectionne le texte à la main"}setTimeout(()=>el.textContent="",2000)}
+$("draw").onclick=()=>{
+  if(rows.length&&!$("draw").dataset.sure){$("draw").dataset.sure=1;$("draw").textContent="Confirmer un nouveau tirage (les anciens codes seront à jeter)";return}
+  delete $("draw").dataset.sure;$("draw").textContent="Refaire le tirage";
+  const to=draw(NAMES.length);
+  rows=NAMES.map((n,g)=>({n,c:encode(g,to[g])})).sort((a,b)=>a.n.localeCompare(b.n,"fr"));
+  $("out").innerHTML='<div class="warn">Envoie tous les messages avant de fermer ou recharger la page : les codes ne sont enregistrés nulle part. Si tu relances le tirage, tous les codes changent.</div><div class="scroll"><table><thead><tr><th>Participant</th><th>Code</th><th></th></tr></thead><tbody>'+
+    rows.map((r,i)=>'<tr><td>'+esc(r.n)+'</td><td class="code">••••-••••-••••</td><td class="act"><button class="mini" type="button" data-i="'+i+'">Copier le message</button><span class="ok" id="ok'+i+'"></span></td></tr>').join("")+'</tbody></table></div>';
+};
+$("out").addEventListener("click",(e)=>{const b=e.target.closest("button[data-i]");if(b)copy(msg(rows[b.dataset.i]),$("ok"+b.dataset.i))});
+}
+</script>
+
+</html>
